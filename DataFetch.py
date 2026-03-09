@@ -1,25 +1,9 @@
 import requests
-# import csv
 import pandas as pd
 from datetime import datetime
 import numpy as np
-# import os
 
-#from dateutil.relativedelta import relativedelta
-
-# if os.path.exists(All_Data.csv):
-#     df = pd.read_csv(All_Data.csv)
-#     if not df.empty:
-#         print("Loaded from CSV ✅")
-#         # return df
-# else:
-#     print("Fetching from API 🌍")
-#     df = fetch_api()
-#     df = pd.read_csv(All_Data.csv)
-#     # df.to_csv(file_path, index=False)
-#     # return df
-
-def fetch_api():
+def fetch_api():#function to fetch data from url 
   
     All_Data = []
 
@@ -28,7 +12,7 @@ def fetch_api():
     end_year = datetime.now().year 
     start_year= datetime.now().year-5
 
-    for year in range(start_year,end_year+1):
+    for year in range(start_year,end_year+1):#Iteration of Month to retrive small batches of data
         for month in range(1,13):
             start_date = f"{year}-{month:02d}-01"
             if(month) == 12:
@@ -44,17 +28,16 @@ def fetch_api():
                 }
             response = requests.get(url,params=param)
             
-            if(response.status_code !=200):
+            if(response.status_code !=200):#to notify error while retriving response
                 print(f"Error : for the date of {start_date} and the error code is{response.status_code}")
                 continue       
             try:   
                 data = response.json()
-                #print(json.dumps(data, indent=4))
                                 
             except requests.exceptions.RequestException as e:
-                print("Error : ",e)
+                print("Error : ",e) #to show error in response
                 continue
-
+#Fetching each features in separate from retrived response
             for f in data["features"]:
                 p = f["properties"]
                 g = f["geometry"]["coordinates"]
@@ -86,19 +69,19 @@ def fetch_api():
                     "sources" : p.get("sources"),
                     "type" : p.get("type")
                 })
-        df = pd.DataFrame(All_Data)
+        df = pd.DataFrame(All_Data)#Framed the response features in Data Frame
   
     # Convert numeric columns
     numeric_cols = df.select_dtypes(include=np.number).columns
     for col in numeric_cols:
-        df[col] = df[col].fillna(df[col].mean())
+        df[col] = df[col].fillna(df[col].median())#Replace Null Values using Median of a feature
     print(df.isnull().sum())
 
     # Convert text columns
     text_cols = df.select_dtypes(include='object').columns
     for col in text_cols:
         if not df[col].mode().empty:
-            df[col] = df[col].fillna(df[col].mode()[0])
+            df[col] = df[col].fillna(df[col].mode()[0])#Replace Null Values using Mode of a feature 
     print(df.isnull().sum())
 
     return df
